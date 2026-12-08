@@ -1,18 +1,9 @@
-
-
-
 #-------------------------------------------------------------------------------------------------------
 #--Libraries--------------------------------------------------------------------------------------------
 import numpy as np
 import Network2
 
-from mlxtend.data import loadlocal_mnist
-import platform
-from keras.utils.np_utils import to_categorical
-from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import OneHotEncoder
-import matplotlib.pyplot as plt
 from sklearn.model_selection import KFold
 import csv
 import pandas as pd
@@ -26,14 +17,12 @@ GENERATIONS = 50
 N_BEST = 5
 STP_CRIT = 51
 
-EPOCHS_RETRAIN = 10
-
 #DATASET = "IRIS"     		#N° of times used:10
-DATASET = "SONAR"			#N° of times used:10
-#DATASET = "WINE"			#N° of times used: 10
-#DATASET = "BREAST"		#N° of times used:10
-#DATASET = "IONOSPHERE"	#N° of times used: 10
-#DATASET = "DIABETES"		#N° of times used:
+DATASET = "SONAR"			#N° of times used:
+#DATASET = "WINE"			#N° of times used:10
+#DATASET = "BREAST"		#N° of times used: 10
+#DATASET = "IONOSPHERE"	#N° of times used:10
+#DATASET = "DIABETES"		#N° of times used:10
 
 #These values are changed in the Choose dataset folder.
 EPOCHS = 80
@@ -47,7 +36,20 @@ MOMENTUM = 0.9
 BATCH_SIZE = 1
 
 #SEED = 10 , 175, 247, 300, 465, 574, 663, 750, 891, 928
-SEED = 10
+SEED = 928
+#-------------------------------------------------------------------------------------------------------
+
+#--Command line (added 2026; defaults reproduce the original hard-coded settings)-----------------------
+import argparse, os
+_parser = argparse.ArgumentParser(description=__doc__)
+_parser.add_argument("--dataset", default=DATASET,
+                     choices=["IRIS", "WINE", "BREAST", "DIABETES", "IONOSPHERE", "SONAR"])
+_parser.add_argument("--seed", type=int, default=SEED)
+_parser.add_argument("--data-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
+_parser.add_argument("--out-dir", default=".")
+_args = _parser.parse_args()
+DATASET, SEED, DATA_DIR = _args.dataset, _args.seed, _args.data_dir
+os.makedirs(_args.out_dir, exist_ok=True)
 #-------------------------------------------------------------------------------------------------------
 
 #--Choose the data--------------------------------------------------------------------------------------
@@ -56,12 +58,12 @@ def Choose_dataset(dataset_name):
 	if dataset_name == "IRIS":
 
 		#Read dataset
-		dataset = pd.read_csv('iris.data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'iris.data'))
 		dataset.columns = ['SepalLengthCm', 'SepalWidthCM', 'PetalLengthCm', 'PetalWidthCm', 'Species']
 		dataset.head()
 
 		#Transform classes into one hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Species'])
+		one_hot = pd.get_dummies(dataset['Species'], dtype='uint8')
 		dataset = dataset.drop('Species', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -82,20 +84,19 @@ def Choose_dataset(dataset_name):
 		HID_SIZE = 5
 		OUT_SIZE = 3
 		EPOCHS = 80
-		FILE_NAME = 'TAP_IRIS.csv'
-		EPOCHS_RETRAIN = 20
+		FILE_NAME = 'TFS_IRIS.csv'
 
-		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME, EPOCHS_RETRAIN
+		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME
 
 	elif dataset_name == "WINE":
 
 		#Read dataset
-		dataset = pd.read_csv('wine.data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'wine.data'))
 		dataset.columns = ['Class','Alcohol', 'Malic_acid', 'Ash', 'Alcalinity_of_ash', 'Magnesium', 'Total_phenols', 'Flavanoids', 'Nonflavanoid_phenols', 'Proanthocyanins', 'Color_intensity', 'Hue', 'OD280/OD315_of_diluted_wines', 'Proline']
 		dataset.head()
 
 		#Transform classes into one hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Class'])
+		one_hot = pd.get_dummies(dataset['Class'], dtype='uint8')
 		dataset = dataset.drop('Class', axis=1)
 		dataset = dataset.join(one_hot)
 		
@@ -116,20 +117,19 @@ def Choose_dataset(dataset_name):
 		HID_SIZE = 5
 		OUT_SIZE = 3
 		EPOCHS = 15
-		FILE_NAME = 'TAP_WINE.csv'
-		EPOCHS_RETRAIN = 10
+		FILE_NAME = 'TFS_WINE.csv'
 
-		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME, EPOCHS_RETRAIN
+		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME
 
 	elif dataset_name == "IONOSPHERE":
 
 		#Read dataset
-		dataset = pd.read_csv('ionosphere.data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'ionosphere.data'))
 		dataset.columns = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, "Class"]
 		dataset.head()
 
 		#Transform class into one-hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Class'])
+		one_hot = pd.get_dummies(dataset['Class'], dtype='uint8')
 		dataset = dataset.drop('Class', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -150,20 +150,19 @@ def Choose_dataset(dataset_name):
 		HID_SIZE = 10
 		OUT_SIZE = 2
 		EPOCHS = 40
-		FILE_NAME = 'TAP_IONO.csv'
-		EPOCHS_RETRAIN = 20
+		FILE_NAME = 'TFS_IONO.csv'
 
-		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME, EPOCHS_RETRAIN
+		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME
 
 	elif dataset_name == "SONAR":
 
 		#Read dataset
-		dataset = pd.read_csv('sonar.all-data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'sonar.all-data'))
 		dataset.columns = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, "Class"]
 		dataset.head()
 
 		#Transform into one hot encoder arrays
-		one_hot = pd.get_dummies(dataset['Class'])
+		one_hot = pd.get_dummies(dataset['Class'], dtype='uint8')
 		dataset = dataset.drop('Class', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -184,15 +183,14 @@ def Choose_dataset(dataset_name):
 		HID_SIZE = 10
 		OUT_SIZE = 2
 		EPOCHS = 60
-		FILE_NAME = 'TAP_SONAR.csv'
-		EPOCHS_RETRAIN = 30
+		FILE_NAME = 'TFS_SONAR.csv'
 
-		return x,y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME, EPOCHS_RETRAIN
+		return x,y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME
 
 	elif dataset_name == "BREAST":
 
 		#Read dataset
-		dataset = pd.read_csv('breast-cancer-wisconsin.data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'breast-cancer-wisconsin.data'))
 		dataset.columns = ['Id', 'Clump_thickness', 'Uniformity_cell_size', 'Uniformity_cell_shape', 'Marginal_adhesion', 'Single_e_cell_size', 'Bare_nuclei', 'Bland_chromatin', 'Normal_nucleoli', 'Mitoses', 'Class']
 		dataset.head()
 
@@ -201,7 +199,7 @@ def Choose_dataset(dataset_name):
 		dataset = dataset.replace(cleanup)
 
 		#Transforming class into one hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Class'])
+		one_hot = pd.get_dummies(dataset['Class'], dtype='uint8')
 		dataset = dataset.drop('Class', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -222,20 +220,19 @@ def Choose_dataset(dataset_name):
 		HID_SIZE = 5
 		OUT_SIZE = 2
 		EPOCHS = 20
-		FILE_NAME = 'TAP_BREAST.csv'
-		EPOCHS_RETRAIN = 10
+		FILE_NAME = 'TFS_BREAST.csv'
 
-		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME, EPOCHS_RETRAIN
+		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME
 
 	elif dataset_name == "DIABETES":
 
 		#Read dataset
-		dataset = pd.read_csv('diabetes.csv')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'diabetes.csv'))
 		dataset.columns = ['Pregnancies', 'Glucose', 'Blood_Pressure', 'Skin_Thickness', 'Insulin', 'BMI', 'Diabetes_Ped_Function', 'Age', 'Outcome']
 		dataset.head()
 
 		#Transforming classes into one hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Outcome'])
+		one_hot = pd.get_dummies(dataset['Outcome'], dtype='uint8')
 		dataset = dataset.drop('Outcome', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -256,16 +253,16 @@ def Choose_dataset(dataset_name):
 		HID_SIZE = 5
 		OUT_SIZE = 2
 		EPOCHS = 30
-		FILE_NAME = 'TAP_DIABETES.csv'
-		EPOCHS_RETRAIN = 15
+		FILE_NAME = 'TFS_DIABETES.csv'
 
-		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME, EPOCHS_RETRAIN
+		return x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME
 #-------------------------------------------------------------------------------------------------------
 
 #--Setting up the data----------------------------------------------------------------------------------
 
 np.random.seed(SEED)
-x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME, EPOCHS_RETRAIN = Choose_dataset(DATASET)
+x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME = Choose_dataset(DATASET)
+FILE_NAME = os.path.join(_args.out_dir, FILE_NAME)
 
 L = (HID_SIZE+OUT_SIZE)*IN_SIZE + HID_SIZE*OUT_SIZE
 L1 = IN_SIZE*HID_SIZE
@@ -298,34 +295,25 @@ class Individual():
 		self.genome3 = np.zeros(L3)
 		self.fitness = 0
 
-	def get_fitness(self, net, x_val, y_val):
+	def get_fitness(self):
 		self.genome1 = self.genome[0:L1]
 		self.genome2 = self.genome[L1:(L2+L1)]
 		self.genome3 = self.genome[(L1+L2):]
-		dnn2 = Network2.DeepNetwork(sizes=[IN_SIZE, HID_SIZE, OUT_SIZE], mask1 = self.genome1, mask2 = self.genome2, maskio = self.genome3)
-		dnn2.parameters["W1"] = net.parameters["W1"]
-		dnn2.parameters["W2"] = net.parameters["W2"] 
-		dnn2.parameters["Wio"] = net.parameters["Wio"]
-		dnn2.parameters["b1"] = net.parameters["b1"]
-		dnn2.parameters['b2'] = net.parameters['b2'] 
-		dnn2.parameters['bio'] = net.parameters['bio']
-		dnn2.parameters['VdW1'] = net.parameters['VdW1'] 
-		dnn2.parameters['VdW2'] = net.parameters['VdW2']
-		dnn2.parameters['VdWio'] = net.parameters['VdWio']
-		dnn2.parameters['Vdb1'] = net.parameters['Vdb1']
-		dnn2.parameters['Vdb2'] = net.parameters['Vdb2']
-		dnn2.parameters['Vdbio'] = net.parameters['Vdbio']
-		cost, accuracy = Network2.train(dnn2, x_train, y_train, x_val, y_val, epochs = EPOCHS_RETRAIN , l_rate = L_RATE, momentum = MOMENTUM, batch_size = BATCH_SIZE)
 
+		mask1 = self.genome1
+		mask2 = self.genome2
+		maskio = self.genome3
+
+		dnn = Network2.DeepNetwork(sizes=[IN_SIZE, HID_SIZE, OUT_SIZE], mask1 = mask1, mask2 = mask2, maskio = maskio)
+		cost, accuracy = Network2.train(dnn, x_train, y_train, x_val, y_val, epochs = EPOCHS , l_rate = L_RATE, momentum = MOMENTUM, batch_size = BATCH_SIZE)
 		fitness = accuracy
-		
 		return fitness
 
 #-------------------------------------------------------------------------------------------------------
 
 #--Functions--------------------------------------------------------------------------------------------
 
-def Pop_Generation(POP_SIZE, net):
+def Pop_Generation(POP_SIZE):
 	population = []
 	for i in range(POP_SIZE):
 		population.append(Individual())
@@ -333,7 +321,7 @@ def Pop_Generation(POP_SIZE, net):
 		population[i].genome1 = population[i].genome[0:L1]
 		population[i].genome2 = population[i].genome[L1:(L2+L1)]
 		population[i].genome3 = population[i].genome[(L1+L2):]
-		population[i].fitness = population[i].get_fitness(net, x_val, y_val)
+		population[i].fitness = population[i].get_fitness()
 	return population
 
 def search_best_individual(candidates, best_individual, prev_fitness, count_fit, print_choice = True):
@@ -414,15 +402,12 @@ benchmark_individual.genome1 = np.ones(L1)
 benchmark_individual.genome2 = np.ones(L2)
 benchmark_individual.genome3 = np.ones(L3)
 
-dnn = Network2.DeepNetwork(sizes=[IN_SIZE, HID_SIZE, OUT_SIZE], mask1 = benchmark_individual.genome1, mask2 = benchmark_individual.genome2, maskio = benchmark_individual.genome3)
-benchmark_cost, benchmark_accuracy = Network2.train(dnn, x_train, y_train, x_val, y_val, epochs = EPOCHS , l_rate = L_RATE, momentum = MOMENTUM, batch_size = BATCH_SIZE)
-benchmark_individual.fitness = benchmark_individual.get_fitness(dnn, x_val, y_val)
-
+benchmark_individual.fitness = benchmark_individual.get_fitness()
 print_Individual(benchmark_individual, title = "Benchmark individual")
 
 #Pop generation
 history = [] #List to keep all the births so far
-candidates = Pop_Generation(POP_SIZE, dnn)
+candidates = Pop_Generation(POP_SIZE)
 evolution_fitness = [] #Variable to keep track of the best fitness found and plot them in the end.
 count_fit = 0 #counter for stopping criterion
 total_births = POP_SIZE
@@ -447,7 +432,7 @@ while g<GENERATIONS and count_fit<STP_CRIT:
 		offspring.append(Individual())
 		offspring[p] = uniform_crossover(parent_A, parent_B, offspring[p])
 		offspring[p] = bitflip_mutation(offspring[p])
-		offspring[p].fitness = offspring[p].get_fitness(dnn, x_val, y_val)
+		offspring[p].fitness = offspring[p].get_fitness()
 
 	total_births = total_births + POP_SIZE
 
@@ -480,8 +465,6 @@ for obj in history:
 		aux_list.append(aux_val)
 
 new_history.sort(key = lambda x: x.fitness, reverse = True)
-
-new_history.sort(key = lambda x: x.fitness, reverse = True)
 for element in new_history:
 	if element.fitness == best_individual.fitness:
 		historical_best.append(element)
@@ -491,7 +474,7 @@ for element in new_history:
 with open(FILE_NAME, 'a', newline='') as csvfile:
 
 	#Heading
-	header = ['Results from 5x2 cross validation combined F test with seed: '+str(SEED)]
+	header = ['Results from 5x2 cross validation combined F test with seed '+str(SEED)]
 	writer = csv.DictWriter(csvfile, fieldnames = header)
 	writer.writeheader()
 	fieldnames = ['Genome', 'Genome1','Genome2', 'Genome3', 'EA Fitness', 'Benchmark mean accuracy', 'Best Individual mean accuracy', 'F value']
@@ -506,7 +489,7 @@ for j in range(len(historical_best)):
 	acc_differences = []
 
 	for fold in range(5):
-		kfold2 = KFold(2,True)
+		kfold2 = KFold(2, shuffle=False)
 		for train, test in kfold2.split(x):
 			x_train_cv = x[train]
 			y_train_cv = y[train]
@@ -521,7 +504,8 @@ for j in range(len(historical_best)):
 			dnn_benchmark = Network2.DeepNetwork(sizes=[IN_SIZE, HID_SIZE, OUT_SIZE], mask1 = benchmark_individual.genome1, mask2 = benchmark_individual.genome2, maskio = benchmark_individual.genome3)
 			bench_cost, bench_accuracy = Network2.train(dnn_benchmark, x_train_cv,y_train_cv,x_test_cv,y_test_cv, epochs = EPOCHS , l_rate = L_RATE, momentum = MOMENTUM, batch_size = BATCH_SIZE)
 			
-			best_accuracy = best_individual.get_fitness(dnn_benchmark, x_test_cv, y_test_cv)
+			dnn_best = Network2.DeepNetwork(sizes=[IN_SIZE, HID_SIZE, OUT_SIZE], mask1 = best_individual.genome1, mask2 = best_individual.genome2, maskio = best_individual.genome3)
+			best_cost, best_accuracy = Network2.train(dnn_best, x_train_cv,y_train_cv,x_test_cv,y_test_cv, epochs = EPOCHS , l_rate = L_RATE, momentum = MOMENTUM, batch_size = BATCH_SIZE)
 			
 			bench_ind_accuracies.append(bench_accuracy)
 			best_ind_accuracies.append(best_accuracy)
@@ -551,7 +535,7 @@ for j in range(len(historical_best)):
 	    #Individuals
 		writer.writerow({'Genome':best_individual.genome, 'Genome1': best_individual.genome1, 'Genome2': best_individual.genome2, 'Genome3': best_individual.genome3, 
 			'EA Fitness': best_individual.fitness, 'Benchmark mean accuracy': np.mean(bench_ind_accuracies)*100, 'Best Individual mean accuracy': np.mean(best_ind_accuracies)*100, 'F value': f})
-	    
+
 	print("\n---------------------Results---------------------")
 	print_Individual(benchmark_individual,"Benchmark Individual")
 	print_Individual(best_individual,"Best Individual Found")
@@ -560,6 +544,7 @@ for j in range(len(historical_best)):
 	print("Mean Accuracy of Pruned network during 5x2cv: {0:.2f}%".format(np.mean(best_ind_accuracies)*100))
 	print(bench_ind_accuracies)
 	print(best_ind_accuracies)
+
 
 space_covered = total_births/(2**L)
 with open(FILE_NAME, 'a', newline='') as csvfile:
@@ -576,5 +561,4 @@ with open(FILE_NAME, 'a', newline='') as csvfile:
 	writer.writerow({'Genome': '' })
 
 print("Total births: "+ str(total_births))
-
 print("Percentage of space covered: {0}%".format(space_covered*100))
