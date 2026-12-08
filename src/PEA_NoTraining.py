@@ -4,18 +4,11 @@
 import numpy as np
 import Network2
 
-from mlxtend.data import loadlocal_mnist
-import platform
-from keras.utils.np_utils import to_categorical
-from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import OneHotEncoder
-import matplotlib.pyplot as plt
 from sklearn.model_selection import KFold
 import csv
 import pandas as pd
 from sklearn.preprocessing import MinMaxScaler
-from keras.optimizers import RMSprop
 #-------------------------------------------------------------------------------------------------------
 
 #--Hyperparameters/Global Variables---------------------------------------------------------------------
@@ -47,18 +40,31 @@ BATCH_SIZE = 1
 SEED = 10
 #-------------------------------------------------------------------------------------------------------
 
+#--Command line (added 2026; defaults reproduce the original hard-coded settings)-----------------------
+import argparse, os
+_parser = argparse.ArgumentParser(description=__doc__)
+_parser.add_argument("--dataset", default=DATASET,
+                     choices=["IRIS", "WINE", "BREAST", "DIABETES", "IONOSPHERE", "SONAR"])
+_parser.add_argument("--seed", type=int, default=SEED)
+_parser.add_argument("--data-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
+_parser.add_argument("--out-dir", default=".")
+_args = _parser.parse_args()
+DATASET, SEED, DATA_DIR = _args.dataset, _args.seed, _args.data_dir
+os.makedirs(_args.out_dir, exist_ok=True)
+#-------------------------------------------------------------------------------------------------------
+
 #--Choose the data--------------------------------------------------------------------------------------
 
 def Choose_dataset(dataset_name):
 	if dataset_name == "IRIS":
 
 		#Read dataset
-		dataset = pd.read_csv('iris.data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'iris.data'))
 		dataset.columns = ['SepalLengthCm', 'SepalWidthCM', 'PetalLengthCm', 'PetalWidthCm', 'Species']
 		dataset.head()
 
 		#Transform classes into one hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Species'])
+		one_hot = pd.get_dummies(dataset['Species'], dtype='uint8')
 		dataset = dataset.drop('Species', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -86,12 +92,12 @@ def Choose_dataset(dataset_name):
 	elif dataset_name == "WINE":
 
 		#Read dataset
-		dataset = pd.read_csv('wine.data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'wine.data'))
 		dataset.columns = ['Class','Alcohol', 'Malic_acid', 'Ash', 'Alcalinity_of_ash', 'Magnesium', 'Total_phenols', 'Flavanoids', 'Nonflavanoid_phenols', 'Proanthocyanins', 'Color_intensity', 'Hue', 'OD280/OD315_of_diluted_wines', 'Proline']
 		dataset.head()
 
 		#Transform classes into one hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Class'])
+		one_hot = pd.get_dummies(dataset['Class'], dtype='uint8')
 		dataset = dataset.drop('Class', axis=1)
 		dataset = dataset.join(one_hot)
 		
@@ -119,12 +125,12 @@ def Choose_dataset(dataset_name):
 	elif dataset_name == "IONOSPHERE":
 
 		#Read dataset
-		dataset = pd.read_csv('ionosphere.data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'ionosphere.data'))
 		dataset.columns = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, "Class"]
 		dataset.head()
 
 		#Transform class into one-hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Class'])
+		one_hot = pd.get_dummies(dataset['Class'], dtype='uint8')
 		dataset = dataset.drop('Class', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -152,12 +158,12 @@ def Choose_dataset(dataset_name):
 	elif dataset_name == "SONAR":
 
 		#Read dataset
-		dataset = pd.read_csv('sonar.all-data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'sonar.all-data'))
 		dataset.columns = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, "Class"]
 		dataset.head()
 
 		#Transform into one hot encoder arrays
-		one_hot = pd.get_dummies(dataset['Class'])
+		one_hot = pd.get_dummies(dataset['Class'], dtype='uint8')
 		dataset = dataset.drop('Class', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -185,7 +191,7 @@ def Choose_dataset(dataset_name):
 	elif dataset_name == "BREAST":
 
 		#Read dataset
-		dataset = pd.read_csv('breast-cancer-wisconsin.data')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'breast-cancer-wisconsin.data'))
 		dataset.columns = ['Id', 'Clump_thickness', 'Uniformity_cell_size', 'Uniformity_cell_shape', 'Marginal_adhesion', 'Single_e_cell_size', 'Bare_nuclei', 'Bland_chromatin', 'Normal_nucleoli', 'Mitoses', 'Class']
 		dataset.head()
 
@@ -194,7 +200,7 @@ def Choose_dataset(dataset_name):
 		dataset = dataset.replace(cleanup)
 
 		#Transforming class into one hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Class'])
+		one_hot = pd.get_dummies(dataset['Class'], dtype='uint8')
 		dataset = dataset.drop('Class', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -222,12 +228,12 @@ def Choose_dataset(dataset_name):
 	elif dataset_name == "DIABETES":
 
 		#Read dataset
-		dataset = pd.read_csv('diabetes.csv')
+		dataset = pd.read_csv(os.path.join(DATA_DIR, 'diabetes.csv'))
 		dataset.columns = ['Pregnancies', 'Glucose', 'Blood_Pressure', 'Skin_Thickness', 'Insulin', 'BMI', 'Diabetes_Ped_Function', 'Age', 'Outcome']
 		dataset.head()
 
 		#Transforming classes into one hot encoded arrays
-		one_hot = pd.get_dummies(dataset['Outcome'])
+		one_hot = pd.get_dummies(dataset['Outcome'], dtype='uint8')
 		dataset = dataset.drop('Outcome', axis=1)
 		dataset = dataset.join(one_hot)
 
@@ -257,6 +263,7 @@ def Choose_dataset(dataset_name):
 
 np.random.seed(SEED)
 x, y, IN_SIZE, HID_SIZE, OUT_SIZE, EPOCHS, FILE_NAME = Choose_dataset(DATASET)
+FILE_NAME = os.path.join(_args.out_dir, FILE_NAME)
 
 L = (HID_SIZE+OUT_SIZE)*IN_SIZE + HID_SIZE*OUT_SIZE
 L1 = IN_SIZE*HID_SIZE
@@ -502,7 +509,7 @@ for j in range(len(historical_best)):
 	acc_differences = []
 
 	for fold in range(5):
-		kfold2 = KFold(2,True)
+		kfold2 = KFold(2, shuffle=True)
 		for train, test in kfold2.split(x):
 			x_train_cv = x[train]
 			y_train_cv = y[train]

@@ -4,12 +4,7 @@ import time
 
 
 
-from mlxtend.data import loadlocal_mnist
-import platform
-from keras.utils.np_utils import to_categorical
-from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import OneHotEncoder
 from sklearn.model_selection import KFold
 
 class DeepNetwork():
