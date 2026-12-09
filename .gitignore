@@ -1,0 +1,9 @@
+# Outputs of new runs (the original results live in results/raw/)
+runs/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
