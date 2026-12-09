@@ -1,5 +1,7 @@
 # Evolutionary pruning of neural networks: comparing three after-prune training methods
 
+[![tests](https://github.com/martingorosito/evolutionary-pruning-after-prune-training/actions/workflows/tests.yml/badge.svg)](https://github.com/martingorosito/evolutionary-pruning-after-prune-training/actions/workflows/tests.yml)
+
 Applied Research Project (M.Sc. Bionics, Hochschule Rhein-Waal, 2021). An evolutionary algorithm searches
 for pruning masks for small feed-forward networks. It compares three ways of handling the network after pruning:
 
